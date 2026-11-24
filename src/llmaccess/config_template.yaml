@@ -1,0 +1,81 @@
+# 共用模型配置放在 ~/.llmaccess/config.yaml，私密密钥放在项目 .env。
+# Keep shared model settings here and private API keys in your project's .env.
+# 初始化后修改 model、api_base，删除不需要的别名。
+# Edit model and api_base after initialization; remove unused aliases.
+# 项目 .env 示例：LLM_API_KEY=your-api-key，无需 export 或 load_dotenv()。
+# Project .env: LLM_API_KEY=your-api-key; no export or load_dotenv() needed.
+# 从项目目录运行，自动读取当前目录或父目录最近的 .env；进程变量优先。
+# Run from the project directory; the nearest .env is read, process variables win.
+# 无鉴权的服务可省略 api_key。
+# Omit api_key for an unauthenticated endpoint.
+
+models:
+  # OpenAI-compatible chat endpoint.
+  chat:
+    provider: openai
+    protocol: chat
+    model: your-chat-model
+    api_base: https://gateway.example/v1
+    api_key: ${LLM_API_KEY}
+  # A gateway accepting Gemini-native bodies at /v1/responses.
+  gemini:
+    provider: gemini_gateway
+    protocol: gemini_native
+    model: your-gemini-model
+    api_base: https://gateway.example/v1/responses
+    api_key: ${LLM_API_KEY}
+    #extra_params:                                                                                                                                           
+    #  generation_config:                                                                                                                                    
+    #    thinkingConfig:                                                                                                                                     
+    #      includeThoughts: true                                                                                                                             
+    #      thinkingLevel: LOW #LOW,MEDIUM,HIGH   
+  # OpenAI Responses endpoint.
+  gpt:
+    provider: openai
+    protocol: responses
+    model: your-responses-model
+    api_base: https://gateway.example/v1
+    api_key: ${LLM_API_KEY}
+
+  qwen:
+    temperature: 0.05
+    model: your-qwen-model
+    api_base: http://xxx.com/v1
+    extra_params:
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+  glm:
+    model: your-glm-model
+    api_base: http://xxx.com/v1
+    api_key: ${LLM_API_KEY}
+    extra_params:
+      reasoning_effort: low
+  
+  claude:                                                                                                                                                    
+    provider: anthropic                                                                                                                                      
+    protocol: messages                                                                                                                                       
+    model: Claude-Opus                                                                                                                               
+    api_base: http://xxx.com/anthropic                                                                                                            
+    api_key: ${LLM_API_KEY}                                                                                                                                      
+    extra_params:                                                                                                                                            
+      thinking:                                                                                                                                              
+        type: disabled 
+  ds:
+    model: your-ds-model
+    api_base: http://xxx.com/v1
+    api_key: ${LLM_API_KEY}
+    extra_params: 
+      reasoning_effort: high
+      extra_body:
+        thinking: 
+          type: enabled
+  # 自部署模型：api_base 可以只写 IP[:端口]，省略的部分按 :8000 和 /v1 补全。
+  # 例如 127.0.0.1 -> http://127.0.0.1:8000/v1，127.0.0.1:9000 -> http://127.0.0.1:9000/v1。
+  # Self-hosted endpoint: an IP[:port] is expanded to http://host:8000/v1.
+  # 无鉴权的服务可省略 api_key（自动填 unused）。
+  local_vllm:
+    provider: vllm
+    temperature: 0.05
+    model: your-local-model
+    api_base: 127.0.0.1:8000

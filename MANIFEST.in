@@ -1,0 +1,2 @@
+include README.md README.en.md
+recursive-include docs *.md

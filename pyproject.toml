@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llmaccess"
+version = "0.1.0"
+description = "A unified Python client for multiple LLM providers with YAML configuration"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "litellm>=1.100.1,<2,!=1.107.0",
+    "PyYAML>=6,<7",
+    "python-dotenv>=1,<2",
+    "tenacity>=8.2,<10",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build>=1.2"]
+
+[project.scripts]
+llmaccess = "llmaccess.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["llmaccess*"]
+
+[tool.setuptools.package-data]
+llmaccess = ["config_template.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["integration: opt-in tests that contact real model providers"]
