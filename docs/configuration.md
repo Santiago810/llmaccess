@@ -73,7 +73,7 @@ LLM_API_KEY=your-api-key
 - 以下文件选择顺序从高到低；模型配置和变量值的合并顺序从低到高，右侧覆盖左侧。
 - 文件选择：显式 `config_path` → 进程环境的 `LLMACCESS_CONFIG` → `.env` 中的 `LLMACCESS_CONFIG` → 用户目录默认文件。
 - 同一别名：用户 YAML → `LLMACCESS_MODEL_<alias>` 字段覆盖 → 调用时覆盖；未填写的可选字段使用 `ModelConfig` 默认值。
-- 只读取选中的一份用户 YAML，不与包内模板合并；覆盖时 `extra_params` 整个字段替换，不做深度合并。
+- 只读取选中的一份用户 YAML，不与包内模板合并；`LLMACCESS_MODEL_<alias>` 中的 extra 参数会与 YAML `extra_params` 深度合并。
 - 变量值：YAML `environment` → 当前目录或父目录的 `.env` → 进程环境变量（包括 `export`）。
 - 环境变量优先于文件：例如 `LLMACCESS_MODEL_oxygen_inside=api_base=https://gateway.example/v1` 可覆盖 YAML 地址；`${VAR}` 引用同样优先取环境变量值。
 - `LLMACCESS_MODEL_<alias>` 是按字段覆盖，不是整体替换：规格里只写 `api_base=`，该别名的 `model`、`api_key`、`temperature`、`extra_params` 等字段全部保留 YAML 值。常见用法见[临时把已有别名指向本地部署](self-hosted.md#临时把已有别名指向本地部署)。
@@ -153,7 +153,10 @@ models:
 `extra_params`。
 
 `LLMACCESS_MODEL_<alias>` 环境规格里不认识的键也会自动收进 `extra_params`
-（`reasoning_effort=low` 即可），但逗号分隔的值一律是字符串，嵌套结构需用 YAML。
+（`reasoning_effort=low` 即可），普通逗号分隔值保持字符串。覆盖嵌套参数可用
+`extra_params.` 点路径，例如 `extra_params.extra_body.chat_template_kwargs.enable_thinking=true`；
+这类值会按布尔、空值、数字或字符串解析，字符串可用成对引号保留。环境 extra
+参数会与 YAML `extra_params` 深度合并。
 
 `alias`、`model`、`provider`、`protocol` 是不同概念。新增 `translation` 别名不会自动切换
 现有调用，也不会自动插入翻译提示词；调用处需选择该别名并自行提供任务 messages。
@@ -202,5 +205,6 @@ export LLMACCESS_MODEL_translation='temperature=0.7'
 
 其它字段保留 YAML 值；全新别名仍需提供 `model`。调用时传入的参数优先于环境规格。
 
-逗号分隔的规格只适合简单值；嵌套参数或含逗号的值使用 YAML `extra_params`。
+逗号分隔的规格只适合简单值；嵌套叶子参数可用 `extra_params.` 点路径覆盖，
+含逗号的值仍使用 YAML `extra_params`。
 环境规格中未找到的变量保持原样，YAML 引用则严格检查。

@@ -200,6 +200,47 @@ def _coerce(name: str, raw: Any) -> Any:
     return raw
 
 
+def _parse_extra_path_value(raw: str) -> Any:
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ('"', "'"):
+        return raw[1:-1]
+    lowered = raw.lower()
+    if lowered in ('true', 'false'):
+        return lowered == 'true'
+    if raw in ('null', '~'):
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        pass
+    try:
+        return float(raw)
+    except ValueError:
+        return raw
+
+
+def _set_nested_extra(extra: Dict[str, Any], name: str, value: Any) -> None:
+    path = name.split('.')[1:]
+    if not path or any(not segment for segment in path):
+        raise ModelConfigError(f'invalid extra_params path for model specification: {name!r}')
+    target = extra
+    for segment in path[:-1]:
+        child = target.get(segment)
+        if not isinstance(child, dict):
+            child = {}
+            target[segment] = child
+        target = child
+    target[path[-1]] = value
+
+
+def _deep_merge(base: Any, override: Any) -> Any:
+    if not isinstance(base, dict) or not isinstance(override, dict):
+        return override
+    merged = dict(base)
+    for name, value in override.items():
+        merged[name] = _deep_merge(merged.get(name), value)
+    return merged
+
+
 def _parse_spec_fields(alias: str, spec: str, env: Mapping[str, str], overrides=None) -> Dict[str, Any]:
     overrides = overrides or {}
     kwargs: Dict[str, Any] = {}
@@ -217,6 +258,8 @@ def _parse_spec_fields(alias: str, spec: str, env: Mapping[str, str], overrides=
         value = _interpolate(raw.strip(), env)
         if name in _SPEC_FIELDS:
             kwargs[name] = _coerce(name, value)
+        elif name.startswith('extra_params.'):
+            _set_nested_extra(extra, name, _parse_extra_path_value(value))
         else:
             extra[name] = value
     kwargs.update(overrides)
@@ -309,7 +352,15 @@ def load_model_config(
     specification = environment.get(_ENV_PREFIX + alias)
     if specification:
         fields = _parse_spec_fields(alias, specification, environment, overrides)
-        config = _build_yaml_config(alias, data.get('models', {}).get(alias, {}), environment, fields)
+        yaml_model = data.get('models', {}).get(alias, {})
+        if (
+            'extra_params' in fields
+            and 'extra_params' in yaml_model
+            and 'extra_params' not in (overrides or {})
+        ):
+            yaml_extra = _interpolate(yaml_model['extra_params'], environment, strict=True)
+            fields['extra_params'] = _deep_merge(yaml_extra, fields['extra_params'])
+        config = _build_yaml_config(alias, yaml_model, environment, fields)
     else:
         if alias not in data.get('models', {}):
             raise ModelConfigError(

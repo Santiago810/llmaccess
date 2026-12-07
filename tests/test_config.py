@@ -76,6 +76,32 @@ def test_env_spec_unknown_fields_go_to_extra_params():
     assert config.extra_params["custom_flag"] == "abc"
 
 
+def test_env_spec_overrides_nested_extra_params(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        "models:\n"
+        "  qwen:\n"
+        "    model: mt-trans\n"
+        "    extra_params:\n"
+        "      extra_body:\n"
+        "        chat_template_kwargs:\n"
+        "          enable_thinking: false\n"
+        "      reasoning_effort: high\n"
+    )
+    env = {
+        "LLMACCESS_MODEL_qwen": (
+            "extra_params.extra_body.chat_template_kwargs.enable_thinking=true"
+        )
+    }
+    config = load_model_config("qwen", env=env, config_path=path)
+    assert config.extra_params == {
+        "extra_body": {
+            "chat_template_kwargs": {"enable_thinking": True}
+        },
+        "reasoning_effort": "high",
+    }
+
+
 def test_env_spec_requires_model():
     with pytest.raises(ModelConfigError) as exc_info:
         load_model_config("x", env={"LLMACCESS_MODEL_x": "provider=openai"})

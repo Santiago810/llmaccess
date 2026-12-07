@@ -55,10 +55,9 @@ In all four cases `model`, `api_key`, `temperature` and
 filled in per the table above. Remove the override with `unset LLMACCESS_MODEL_glm`.
 
 Separate additional fields with commas, such as `api_base=10.11.11.11,temperature=0`.
-Note that `extra_params` is replaced as a whole: as soon as the specification
-contains a key belonging to `extra_params`, such as `reasoning_effort=high`, the
-YAML `extra_params` is discarded entirely, so any keys worth keeping must be
-restated in the specification. Overriding `api_base` alone is unaffected.
+Extra parameters in an environment specification deep-merge with YAML `extra_params`.
+Override a nested leaf with a dotted path such as
+`extra_params.extra_body.chat_template_kwargs.enable_thinking=true`.
 
 ## Unauthenticated vLLM / self-hosted models
 

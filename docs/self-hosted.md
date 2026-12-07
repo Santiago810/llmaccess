@@ -52,9 +52,8 @@ models:
 都保持 YAML 的值不变，端口和路径的补全规则同上表。取消覆盖用 `unset LLMACCESS_MODEL_glm`。
 
 需要同时改别的字段时，用逗号分隔，例如 `api_base=10.11.11.11,temperature=0`。
-但注意 `extra_params` 是整体替换：一旦规格里出现 `reasoning_effort=high` 这类
-`extra_params` 中的键，YAML 里原有的 `extra_params` 会被整个丢弃，
-需要保留的键必须在规格里重新写一遍。只覆盖 `api_base` 则不受影响。
+环境规格里的 extra 参数会与 YAML `extra_params` 深度合并；覆盖嵌套叶子可用
+点路径，例如 `extra_params.extra_body.chat_template_kwargs.enable_thinking=true`。
 
 ## 免密 vLLM / 自部署模型
 

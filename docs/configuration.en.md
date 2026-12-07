@@ -73,7 +73,7 @@ Explicit `env={...}` isolates `.env` and process variables while retaining YAML 
 - File selection below is highest-priority first; model and variable merges run lowest-priority first, with values on the right overriding those on the left.
 - File selection: explicit `config_path` → process `LLMACCESS_CONFIG` → `.env` `LLMACCESS_CONFIG` → default home-directory file.
 - Model configuration: user YAML → `LLMACCESS_MODEL_<alias>` field overrides → call-specific overrides. Omitted optional fields use `ModelConfig` defaults.
-- Only the selected user YAML is loaded; it is not merged with the bundled template. Overrides replace `extra_params` as a whole rather than deep-merging it.
+- Only the selected user YAML is loaded; it is not merged with the bundled template. Extra parameters from `LLMACCESS_MODEL_<alias>` deep-merge with YAML `extra_params`.
 - Variable values: YAML `environment` → `.env` in the working directory or its ancestors → process environment (including `export`).
 - Environment overrides files: for example, `LLMACCESS_MODEL_oxygen_inside=api_base=https://gateway.example/v1` overrides the YAML endpoint; `${VAR}` references also prefer environment values.
 - `LLMACCESS_MODEL_<alias>` overrides by field rather than replacing the alias: a specification containing only `api_base=` leaves that alias's `model`, `api_key`, `temperature` and `extra_params` at their YAML values. See [Pointing an existing alias at a local deployment](self-hosted.en.md#pointing-an-existing-alias-at-a-local-deployment).
@@ -156,8 +156,11 @@ kwargs like `generate(msgs, reasoning_effort=...)`) override the config's
 `extra_params`.
 
 Unrecognised keys in a `LLMACCESS_MODEL_<alias>` spec are also collected into
-`extra_params` (`reasoning_effort=low` works), but comma-separated values are
-always strings; use YAML for nested structures.
+`extra_params` (`reasoning_effort=low` works), and ordinary comma-separated values
+remain strings. To override a nested value, use an `extra_params.` dotted path such
+as `extra_params.extra_body.chat_template_kwargs.enable_thinking=true`; these values
+are parsed as booleans, nulls, numbers, or strings, with paired quotes preserving a
+string. Environment extra parameters deep-merge with YAML `extra_params`.
 
 Aliases, models, providers and protocols are separate concepts. Adding a
 `translation` alias does not switch existing callers or insert a translation
@@ -210,6 +213,6 @@ export LLMACCESS_MODEL_translation='temperature=0.7'
 Other fields retain their YAML values. A brand-new alias still requires `model`.
 Call-specific parameters take precedence over environment specifications.
 
-Comma-separated specifications suit simple values only. Use YAML `extra_params`
-for nested values or values containing commas. Missing references in environment
-specifications remain unchanged; YAML references are strict.
+Comma-separated specifications suit simple values. Use an `extra_params.` dotted path
+for nested leaf values; use YAML `extra_params` for values containing commas. Missing
+references in environment specifications remain unchanged; YAML references are strict.
